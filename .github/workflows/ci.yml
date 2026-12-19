@@ -9,6 +9,9 @@ on:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: "postgresql://user:pass@localhost:5432/dummy"
+
     steps:
       - uses: actions/checkout@v4
 
@@ -22,11 +25,11 @@ jobs:
 
       - name: Install server deps
         working-directory: server
-        run: npm ci
+        run: npm install
 
-      - name: Prisma generate
+      - name: Prisma contract emit
         working-directory: server
-        run: npx prisma generate
+        run: npx prisma contract emit
 
       - name: Server typecheck
         working-directory: server
@@ -34,7 +37,7 @@ jobs:
 
       - name: Install client deps
         working-directory: client
-        run: npm ci
+        run: npm install
 
       - name: Build client
         working-directory: client
