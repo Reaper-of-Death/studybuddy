@@ -11,6 +11,7 @@ import {
 import { useAuth, type UserCompetency, type AvailabilitySlot } from "../auth/AuthContext";
 import { apiFetch } from "../api";
 import A11ySwitcher from "../a11y/A11ySwitcher";
+import { trackEvent } from "../analytics/ga4";
 
 const tabStyle = ({ isActive }: { isActive: boolean }) => ({
   display: "block",
@@ -254,38 +255,43 @@ function TeacherView() {
   const removeSlot = (idx: number) => setAvailability((prev) => prev.filter((_, i) => i !== idx));
 
   const handleSave = async (e: FormEvent) => {
-    e.preventDefault();
-    setSaving(true);
-    setMessage(null);
-    setError(null);
-    try {
-      const cleanComps = competencies
-        .map((c) => ({ name: c.name.trim(), description: c.description.trim() }))
-        .filter((c) => c.name.length > 0);
+  e.preventDefault();
+  setSaving(true);
+  setMessage(null);
+  setError(null);
+  try {
+    const cleanComps = competencies
+      .map((c) => ({ name: c.name.trim(), description: c.description.trim() }))
+      .filter((c) => c.name.length > 0);
 
-      if (cleanComps.length === 0) {
-        throw new Error("Добавьте хотя бы одну компетенцию");
-      }
-
-      const cleanSlots = availability.filter((s) => s.startTime && s.endTime);
-
-      await apiFetch("/api/me/tutor", {
-        method: "PUT",
-        body: JSON.stringify({
-          bio,
-          hourlyRate: Number(hourlyRate),
-          competencies: cleanComps,
-          availability: cleanSlots,
-        }),
-      });
-      await refreshUser();
-      setMessage(user.isTutor ? "Данные репетитора обновлены" : "Поздравляем! Теперь вы репетитор");
-    } catch (err: any) {
-      setError(err?.message ?? "Ошибка сохранения");
-    } finally {
-      setSaving(false);
+    if (cleanComps.length === 0) {
+      throw new Error("Добавьте хотя бы одну компетенцию");
     }
-  };
+
+    const cleanSlots = availability.filter((s) => s.startTime && s.endTime);
+
+    await apiFetch("/api/me/tutor", {
+      method: "PUT",
+      body: JSON.stringify({
+        bio,
+        hourlyRate: Number(hourlyRate),
+        competencies: cleanComps,
+        availability: cleanSlots,
+      }),
+    });
+    await refreshUser();
+
+    if (!user.isTutor) {
+      trackEvent("become_tutor");
+    }
+
+    setMessage(user.isTutor ? "Данные репетитора обновлены" : "Поздравляем! Теперь вы репетитор");
+  } catch (err: any) {
+    setError(err?.message ?? "Ошибка сохранения");
+  } finally {
+    setSaving(false);
+  }
+};
 
   return (
     <div style={{ maxWidth: 680 }}>
@@ -548,6 +554,11 @@ function CalendarView() {
         method: "POST",
         body: body ? JSON.stringify(body) : undefined,
       });
+
+      if (endpoint === "accept") {
+        trackEvent("purchase", { transaction_id: id });
+      }
+
       await load();
     } catch (e: any) {
       setError(e?.message ?? "Ошибка действия");
@@ -567,6 +578,7 @@ function CalendarView() {
           comment: reviewComment,
         }),
       });
+      trackEvent("review_submit", { rating: Number(reviewRating) });
       setReviewLessonId(null);
       setReviewComment("");
       setReviewRating("5");
@@ -589,6 +601,7 @@ function CalendarView() {
           reason: complaintReason,
         }),
       });
+      trackEvent("complaint_submit");
       setComplaintLessonId(null);
       setComplaintReason("");
       setComplaintMsg("Жалоба отправлена модератору.");
@@ -604,6 +617,7 @@ function CalendarView() {
         method: "PUT",
         body: JSON.stringify({ planContent: planText }),
       });
+      trackEvent("tutor_plan_created", { lesson_id: lessonId });
       setPlanLessonId(null);
       setPlanText("");
       setPlanMsg("План сохранён");
@@ -943,6 +957,7 @@ function MessagesView() {
         method: "POST",
         body: JSON.stringify({ receiverId: withUserId, content: text.trim() }),
       });
+      trackEvent("chat_message_sent");
       setText("");
       await loadDialog(withUserId);
     } catch (e: any) {
