@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import A11ySwitcher from "../a11y/A11ySwitcher";
+import { API_BASE } from "../api";
 
 type Tutor = {
   id: string;
@@ -45,7 +46,7 @@ export default function MainPage() {
       if (v.maxPrice) sp.set("maxPrice", v.maxPrice);
       if (v.sort) sp.set("sort", v.sort);
 
-      const res = await fetch(`/api/tutors?${sp.toString()}`);
+      const res = await fetch(`${API_BASE}/api/tutors?${sp.toString()}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       setTutors(data);
