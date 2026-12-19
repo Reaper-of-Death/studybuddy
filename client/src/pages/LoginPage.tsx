@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
+import { trackEvent } from "../analytics/ga4";
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -18,6 +19,7 @@ export default function LoginPage() {
     setBusy(true);
     try {
       await login(email, password);
+      trackEvent("login", { method: "email" });
       const next = params.get("next") || "/";
       navigate(next, { replace: true });
     } catch (err: any) {

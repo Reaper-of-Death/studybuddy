@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
+import { trackEvent } from "../analytics/ga4";
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -20,6 +21,7 @@ export default function RegisterPage() {
     setBusy(true);
     try {
       await register({ email, password, firstName, lastName, patronymic });
+      trackEvent("sign_up", { method: "email" });
       navigate("/", { replace: true });
     } catch (err: any) {
       setError(err?.message || "Ошибка регистрации");
@@ -33,11 +35,43 @@ export default function RegisterPage() {
       <form onSubmit={handleSubmit} style={{ width: 340, textAlign: "center" }}>
         <h1 style={{ marginBottom: 24, fontWeight: 500, fontSize: 28 }}>Регистрация</h1>
         <div style={{ display: "grid", gap: 12 }}>
-          <input className="input" placeholder="Фамилия" value={lastName} onChange={(e) => setLastName(e.target.value)} required />
-          <input className="input" placeholder="Имя" value={firstName} onChange={(e) => setFirstName(e.target.value)} required />
-          <input className="input" placeholder="Отчество" value={patronymic} onChange={(e) => setPatronymic(e.target.value)} />
-          <input className="input" type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-          <input className="input" type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
+          <input
+            className="input"
+            placeholder="Фамилия"
+            value={lastName}
+            onChange={(e) => setLastName(e.target.value)}
+            required
+          />
+          <input
+            className="input"
+            placeholder="Имя"
+            value={firstName}
+            onChange={(e) => setFirstName(e.target.value)}
+            required
+          />
+          <input
+            className="input"
+            placeholder="Отчество"
+            value={patronymic}
+            onChange={(e) => setPatronymic(e.target.value)}
+          />
+          <input
+            className="input"
+            type="email"
+            placeholder="Email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+          <input
+            className="input"
+            type="password"
+            placeholder="Password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            minLength={6}
+          />
         </div>
         {error && (
           <p style={{ color: "var(--color-danger)", fontSize: 13, marginTop: 10 }}>{error}</p>

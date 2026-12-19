@@ -7,10 +7,14 @@ import CourseDetailPage from "./pages/CourseDetailPage";
 import CabinetPage from "./pages/CabinetPage";
 import LegalPage from "./pages/LegalPage";
 import ProtectedRoute from "./auth/ProtectedRoute";
+import RouteTracker from "./analytics/RouteTracker";
+import CookieConsent from "./analytics/CookieConsent";
 
 export default function App() {
   return (
     <BrowserRouter>
+      <RouteTracker />
+      <CookieConsent />
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
