@@ -5,10 +5,11 @@
   "main": "index.js",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "prisma:pull": "prisma db pull",
-    "prisma:generate": "prisma generate",
-    "prisma:studio": "prisma studio",
-    "contract:emit": "prisma contract emit"
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "contract:infer": "prisma contract infer",
+    "contract:emit": "prisma contract emit",
+    "prisma:studio": "prisma studio"
   },
   "keywords": [],
   "author": "",
