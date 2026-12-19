@@ -1,0 +1,173 @@
+// use prisma-8
+// Contract inferred from the live database schema. Edit as needed, then run `prisma contract emit`.
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
+model Users {
+  id                   Uuid                                   @id(map: "users_pkey") @default(sql`gen_random_uuid()`)
+  email                String(storage: varchar, length: 255)  @unique(map: "users_email_key")
+  passwordHash         String(storage: varchar, length: 255)  @map("password_hash")
+  firstName            String(storage: varchar, length: 100)  @map("first_name")
+  lastName             String(storage: varchar, length: 100)  @map("last_name")
+  avatarUrl            String?                                @map("avatar_url")
+  bio                  String?
+  isTutor              Boolean                                @default(false) @map("is_tutor")
+  hourlyRate           Decimal(precision: 10, scale: 2)?      @map("hourly_rate")
+  ratingStatus         String(storage: varchar, length: 20)?  @default("new") @map("rating_status")
+  createdAt            DateTime(precision: 6)?                @default(now()) @map("created_at")
+  updatedAt            DateTime(precision: 6)?                @default(now()) @map("updated_at")
+  patronymic           String(storage: varchar, length: 100)?
+  isModerator          Boolean                                @default(false) @map("is_moderator")
+  isBlocked            Boolean                                @default(false) @map("is_blocked")
+  notify24h            Boolean                                @default(true) @map("notify_24h")
+  notify1h             Boolean                                @default(true) @map("notify_1h")
+  moderationLogs       ModerationLogs[]
+  tutorAvailabilities  TutorAvailability[]
+  userCompetencies     UserCompetencies[]
+  userInterests        UserInterests[]
+  complaints           Complaints[]                           @relation(name: "complaints_author_id_fkey")
+  complaintsComplaints Complaints[]                           @relation(name: "complaints_target_id_fkey")
+  lessons              Lessons[]                              @relation(name: "lessons_student_id_fkey")
+  lessonsLessons       Lessons[]                              @relation(name: "lessons_tutor_id_fkey")
+  messages             Messages[]                             @relation(name: "messages_receiver_id_fkey")
+  messagesMessages     Messages[]                             @relation(name: "messages_sender_id_fkey")
+  reviews              Reviews[]                              @relation(name: "reviews_author_id_fkey")
+  reviewsReviews       Reviews[]                              @relation(name: "reviews_target_id_fkey")
+
+  @@check(expression: sql`(hourly_rate >= (0)::numeric)`, map: "users_hourly_rate_check")
+  @@check(expression: sql`((rating_status)::text = ANY ((ARRAY['new'::character varying, 'active'::character varying, 'warning'::character varying, 'banned'::character varying])::text[]))`, map: "users_rating_status_check")
+  @@map("users")
+}
+
+model Lessons {
+  id                 Uuid                                  @id(map: "lessons_pkey") @default(sql`gen_random_uuid()`)
+  studentId          Uuid                                  @map("student_id")
+  tutorId            Uuid                                  @map("tutor_id")
+  format             String(storage: varchar, length: 20)
+  status             String(storage: varchar, length: 20)? @default("pending")
+  price              Decimal(precision: 10, scale: 2)
+  startTime          DateTime(precision: 6)                @map("start_time")
+  endTime            DateTime(precision: 6)                @map("end_time")
+  cancellationReason String?                               @map("cancellation_reason")
+  createdAt          DateTime(precision: 6)?               @default(now()) @map("created_at")
+  reminded24h        Boolean                               @default(false) @map("reminded_24h")
+  reminded1h         Boolean                               @default(false) @map("reminded_1h")
+  complaints         Complaints[]
+  lessonPlans        LessonPlans[]
+  messages           Messages[]
+  reviews            Reviews[]
+  student            Users                                 @relation(name: "lessons_student_id_fkey", fields: [studentId], references: [id], map: "lessons_student_id_fkey", index: false)
+  tutor              Users                                 @relation(name: "lessons_tutor_id_fkey", fields: [tutorId], references: [id], map: "lessons_tutor_id_fkey", index: false)
+
+  @@check(expression: sql`((format)::text = ANY ((ARRAY['online_call'::character varying, 'chat'::character varying, 'offline'::character varying])::text[]))`, map: "lessons_format_check")
+  @@check(expression: sql`((status)::text = ANY ((ARRAY['pending'::character varying, 'confirmed'::character varying, 'completed'::character varying, 'cancelled'::character varying])::text[]))`, map: "lessons_status_check")
+  @@map("lessons")
+}
+
+model Complaints {
+  id             Uuid                                  @id(map: "complaints_pkey") @default(sql`gen_random_uuid()`)
+  authorId       Uuid                                  @map("author_id")
+  targetId       Uuid                                  @map("target_id")
+  lessonId       Uuid?                                 @map("lesson_id")
+  reason         String
+  status         String(storage: varchar, length: 20)? @default("pending")
+  createdAt      DateTime(precision: 6)?               @default(now()) @map("created_at")
+  moderationLogs ModerationLogs[]
+  author         Users                                 @relation(name: "complaints_author_id_fkey", fields: [authorId], references: [id], map: "complaints_author_id_fkey", index: false)
+  lesson         Lessons?                              @relation(fields: [lessonId], references: [id], map: "complaints_lesson_id_fkey", index: false)
+  target         Users                                 @relation(name: "complaints_target_id_fkey", fields: [targetId], references: [id], map: "complaints_target_id_fkey", index: false)
+
+  @@check(expression: sql`((status)::text = ANY ((ARRAY['pending'::character varying, 'resolved'::character varying, 'rejected'::character varying])::text[]))`, map: "complaints_status_check")
+  @@map("complaints")
+}
+
+model LessonPlans {
+  id          Uuid                    @id(map: "lesson_plans_pkey") @default(sql`gen_random_uuid()`)
+  lessonId    Uuid                    @map("lesson_id")
+  planContent String                  @map("plan_content")
+  createdAt   DateTime(precision: 6)? @default(now()) @map("created_at")
+  lesson      Lessons                 @relation(fields: [lessonId], references: [id], onDelete: Cascade, map: "lesson_plans_lesson_id_fkey", index: false)
+
+  @@map("lesson_plans")
+}
+
+model Messages {
+  id         Uuid                    @id(map: "messages_pkey") @default(sql`gen_random_uuid()`)
+  senderId   Uuid                    @map("sender_id")
+  receiverId Uuid                    @map("receiver_id")
+  lessonId   Uuid?                   @map("lesson_id")
+  content    String
+  isRead     Boolean?                @default(false) @map("is_read")
+  createdAt  DateTime(precision: 6)? @default(now()) @map("created_at")
+  lesson     Lessons?                @relation(fields: [lessonId], references: [id], map: "messages_lesson_id_fkey", index: false)
+  receiver   Users                   @relation(name: "messages_receiver_id_fkey", fields: [receiverId], references: [id], map: "messages_receiver_id_fkey", index: false)
+  sender     Users                   @relation(name: "messages_sender_id_fkey", fields: [senderId], references: [id], map: "messages_sender_id_fkey", index: false)
+
+  @@map("messages")
+}
+
+model ModerationLogs {
+  id          Uuid                    @id(map: "moderation_logs_pkey") @default(sql`gen_random_uuid()`)
+  moderatorId Uuid                    @map("moderator_id")
+  complaintId Uuid                    @map("complaint_id")
+  actionTaken String                  @map("action_taken")
+  createdAt   DateTime(precision: 6)? @default(now()) @map("created_at")
+  complaint   Complaints              @relation(fields: [complaintId], references: [id], map: "moderation_logs_complaint_id_fkey", index: false)
+  moderator   Users                   @relation(fields: [moderatorId], references: [id], map: "moderation_logs_moderator_id_fkey", index: false)
+
+  @@map("moderation_logs")
+}
+
+model Reviews {
+  id        Uuid                    @id(map: "reviews_pkey") @default(sql`gen_random_uuid()`)
+  lessonId  Uuid                    @map("lesson_id")
+  authorId  Uuid                    @map("author_id")
+  targetId  Uuid                    @map("target_id")
+  rating    Int?
+  comment   String?
+  createdAt DateTime(precision: 6)? @default(now()) @map("created_at")
+  author    Users                   @relation(name: "reviews_author_id_fkey", fields: [authorId], references: [id], map: "reviews_author_id_fkey", index: false)
+  lesson    Lessons                 @relation(fields: [lessonId], references: [id], onDelete: Cascade, map: "reviews_lesson_id_fkey", index: false)
+  target    Users                   @relation(name: "reviews_target_id_fkey", fields: [targetId], references: [id], map: "reviews_target_id_fkey", index: false)
+
+  @@check(expression: sql`((rating >= 1) AND (rating <= 5))`, map: "reviews_rating_check")
+  @@map("reviews")
+}
+
+model TutorAvailability {
+  id        Uuid     @id(map: "tutor_availability_pkey") @default(sql`gen_random_uuid()`)
+  tutorId   Uuid     @map("tutor_id")
+  dayOfWeek Int?     @map("day_of_week")
+  startTime Time     @map("start_time")
+  endTime   Time     @map("end_time")
+  isActive  Boolean? @default(true) @map("is_active")
+  tutor     Users    @relation(fields: [tutorId], references: [id], onDelete: Cascade, map: "tutor_availability_tutor_id_fkey", index: false)
+
+  @@check(expression: sql`((day_of_week >= 0) AND (day_of_week <= 6))`, map: "tutor_availability_day_of_week_check")
+  @@map("tutor_availability")
+}
+
+model UserCompetencies {
+  id             Uuid                                  @id(map: "user_competencies_pkey") @default(sql`gen_random_uuid()`)
+  userId         Uuid                                  @map("user_id")
+  competencyName String(storage: varchar, length: 100) @map("competency_name")
+  description    String?
+  user           Users                                 @relation(fields: [userId], references: [id], onDelete: Cascade, map: "user_competencies_user_id_fkey", index: false)
+
+  @@map("user_competencies")
+}
+
+model UserInterests {
+  id           Uuid                                  @id(map: "user_interests_pkey") @default(sql`gen_random_uuid()`)
+  userId       Uuid                                  @map("user_id")
+  interestName String(storage: varchar, length: 100) @map("interest_name")
+  user         Users                                 @relation(fields: [userId], references: [id], onDelete: Cascade, map: "user_interests_user_id_fkey", index: false)
+
+  @@map("user_interests")
+}
+
+extension uuid-ossp {
+}

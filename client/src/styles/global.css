@@ -1,0 +1,72 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font-body);
+  background: var(--color-bg);
+  color: var(--color-text);
+  line-height: 1.5;
+}
+
+h1, h2, h3, h4 { font-family: var(--font-heading); }
+
+a { color: var(--color-primary); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+button {
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 40px;
+  padding: 8px 16px;
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.btn-primary { background: var(--color-primary); color: #fff; }
+.btn-primary:hover { background: var(--color-primary-dark); }
+
+.btn-secondary { background: #E5E7EB; color: var(--color-text); }
+.btn-secondary:hover { background: #D1D5DB; }
+
+.input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: 14px;
+  font-family: var(--font-body);
+  background: var(--color-surface);
+}
+.input:focus {
+  outline: 2px solid #93C5FD;
+  border-color: var(--color-primary);
+}
+
+/* ===== НФ-5: высокий контраст ===== */
+html[data-a11y="high-contrast"] {
+  --color-bg: #FFFFFF;
+  --color-surface: #FFFFFF;
+  --color-text: #000000;
+  --color-text-secondary: #1F1F1F;
+  --color-border: #000000;
+  --color-primary: #0000CC;
+  --color-primary-dark: #000099;
+  --color-accent: #007A3D;
+  --color-danger: #CC0000;
+}
+html[data-a11y="high-contrast"] button:focus-visible,
+html[data-a11y="high-contrast"] a:focus-visible,
+html[data-a11y="high-contrast"] input:focus-visible {
+  outline: 3px solid #FFD400;
+  outline-offset: 2px;
+}
+
+/* ===== НФ-5: режим для дальтоников (Okabe-Ito) ===== */
+html[data-a11y="colorblind"] {
+  --color-accent: #0072B2;
+  --color-danger: #E69F00;
+  --color-primary: #0072B2;
+  --color-primary-dark: #005A8C;
+}
